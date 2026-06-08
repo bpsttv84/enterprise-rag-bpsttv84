@@ -40,5 +40,13 @@ def load_pdf(path: Path) -> str:
         return ""
 
 
-def load_file(path: Path) -> str:  # pragma: no cover — stub; implemented in sub-task 6
-    raise NotImplementedError
+_LOADERS = {".txt": load_txt, ".pdf": load_pdf, ".docx": load_docx}
+
+
+def load_file(path: Path) -> str:
+    """Диспетчер по расширению. Неизвестное расширение → ValueError."""
+    path = Path(path)
+    loader = _LOADERS.get(path.suffix.lower())
+    if loader is None:
+        raise ValueError(f"Unsupported file type: {path.suffix!r}")
+    return loader(path)
