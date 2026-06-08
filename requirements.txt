@@ -1,0 +1,5 @@
+# runtime
+langchain-text-splitters>=1.0
+structlog>=24.1
+# dev
+pytest>=8.0
