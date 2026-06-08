@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import structlog
+from docx import Document
 
 log = structlog.get_logger()
 
@@ -13,3 +14,21 @@ def load_txt(path: Path) -> str:
     except Exception as exc:  # noqa: BLE001 — любой сбой чтения трактуем как «пропустить»
         log.warning("load_failed", path=str(path), error=str(exc))
         return ""
+
+
+def load_docx(path: Path) -> str:
+    """Прочитать .docx: абзацы через '\n'. Повреждённый файл → лог + пустая строка."""
+    try:
+        doc = Document(str(path))
+        return "\n".join(p.text for p in doc.paragraphs)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("load_failed", path=str(path), error=str(exc))
+        return ""
+
+
+def load_pdf(path: Path) -> str:  # pragma: no cover — stub; implemented in sub-task 5
+    raise NotImplementedError
+
+
+def load_file(path: Path) -> str:  # pragma: no cover — stub; implemented in sub-task 6
+    raise NotImplementedError
