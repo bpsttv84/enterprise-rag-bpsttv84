@@ -47,6 +47,8 @@ def test_process_file_counts_pii(tmp_path):
     joined = " ".join(t for t, _ in sink.items)
     assert "+380501234567" not in joined
     assert "[PHONE]" in joined
+    assert "user@mail.com" not in joined
+    assert "[EMAIL]" in joined
 
 
 def test_process_file_skips_duplicate(tmp_path):
@@ -57,21 +59,16 @@ def test_process_file_skips_duplicate(tmp_path):
     seen: set[str] = set()
     proc1, _ = _make_processor(seen)
     proc1.process_file(p1, "hr", ChunkStrategy.FIXED)
-    proc2 = DocumentProcessor(
-        redactor=PIIRedactor(),
-        deduplicator=Deduplicator(),
-        chunker=DocumentChunker(),
-        sink=PreprocessingSink(),
-        seen_hashes=seen,
-    )
+    proc2, sink2 = _make_processor(seen)
 
     stats = proc2.process_file(p2, "hr", ChunkStrategy.FIXED)
 
     assert stats.duplicate_skipped is True
     assert stats.chunks_produced == 0
+    assert sink2.items == []
 
 
-def test_process_file_empty_or_unreadable(tmp_path):
+def test_process_file_empty_returns_error(tmp_path):
     path = tmp_path / "empty.txt"
     path.write_text("", encoding="utf-8")
     processor, sink = _make_processor()
@@ -80,4 +77,16 @@ def test_process_file_empty_or_unreadable(tmp_path):
 
     assert stats.chunks_produced == 0
     assert stats.error == "empty or unreadable"
+    assert sink.items == []
+
+
+def test_process_file_unsupported_extension_returns_error(tmp_path):
+    path = tmp_path / "data.csv"
+    path.write_text("a,b", encoding="utf-8")
+    processor, sink = _make_processor()
+
+    stats = processor.process_file(path, "hr", ChunkStrategy.FIXED)
+
+    assert stats.chunks_produced == 0
+    assert stats.error is not None
     assert sink.items == []
