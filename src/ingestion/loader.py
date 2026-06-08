@@ -1,6 +1,7 @@
 """Document loaders. # Lesson 2 — Document loading pipeline"""
 from pathlib import Path
 
+import pdfplumber
 import structlog
 from docx import Document
 
@@ -26,8 +27,17 @@ def load_docx(path: Path) -> str:
         return ""
 
 
-def load_pdf(path: Path) -> str:  # pragma: no cover — stub; implemented in sub-task 5
-    raise NotImplementedError
+def load_pdf(path: Path) -> str:
+    """Прочитать .pdf: текст страниц через '\n'. Повреждённый файл → лог + пустая строка."""
+    try:
+        pages: list[str] = []
+        with pdfplumber.open(path) as pdf:
+            for page in pdf.pages:
+                pages.append(page.extract_text() or "")
+        return "\n".join(pages)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("load_failed", path=str(path), error=str(exc))
+        return ""
 
 
 def load_file(path: Path) -> str:  # pragma: no cover — stub; implemented in sub-task 6
