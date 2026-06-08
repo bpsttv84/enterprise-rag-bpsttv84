@@ -26,9 +26,9 @@ preprocessing → ingestion → vectordb/embeddings → search → llm → evalu
 - Создать `.env` с ключами (GEMINI_API_KEY и т.д.) — НЕ коммитить.
 
 ## Статус
-- [ ] superpowers установлен и проверен
-- [ ] git инициализирован
-- [ ] Фаза: preprocessing
+- [x] superpowers установлен и проверен
+- [x] git инициализирован
+- [x] Фаза: preprocessing — ✅ 26 тестов зелёные (pii_redactor, deduplicator, chunker, metadata)
 - [ ] Фаза: ingestion
 - [ ] Фаза: vectordb + embeddings
 - [ ] Фаза: search (hybrid + RRF + reranker)
