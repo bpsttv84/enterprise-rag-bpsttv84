@@ -59,3 +59,8 @@ def test_load_file_unknown_extension_raises(tmp_path):
     path.write_text("a,b", encoding="utf-8")
     with pytest.raises(ValueError):
         load_file(path)
+
+
+def test_load_file_dispatches_pdf(make_pdf):
+    path = make_pdf("c.pdf", "DispatchPDF token")
+    assert "DispatchPDF" in load_file(path).replace(" ", "")

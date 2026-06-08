@@ -8,7 +8,7 @@ from docx import Document
 log = structlog.get_logger()
 
 
-def load_txt(path: Path) -> str:
+def load_txt(path: str | Path) -> str:
     """Прочитать .txt в utf-8. Ошибка чтения → лог + пустая строка."""
     try:
         return Path(path).read_text(encoding="utf-8")
@@ -17,7 +17,7 @@ def load_txt(path: Path) -> str:
         return ""
 
 
-def load_docx(path: Path) -> str:
+def load_docx(path: str | Path) -> str:
     """Прочитать .docx: абзацы через '\n'. Повреждённый файл → лог + пустая строка."""
     try:
         doc = Document(str(path))
@@ -27,7 +27,7 @@ def load_docx(path: Path) -> str:
         return ""
 
 
-def load_pdf(path: Path) -> str:
+def load_pdf(path: str | Path) -> str:
     """Прочитать .pdf: текст страниц через '\n'. Повреждённый файл → лог + пустая строка."""
     try:
         pages: list[str] = []
@@ -43,10 +43,11 @@ def load_pdf(path: Path) -> str:
 _LOADERS = {".txt": load_txt, ".pdf": load_pdf, ".docx": load_docx}
 
 
-def load_file(path: Path) -> str:
+def load_file(path: str | Path) -> str:
     """Диспетчер по расширению. Неизвестное расширение → ValueError."""
     path = Path(path)
     loader = _LOADERS.get(path.suffix.lower())
     if loader is None:
+        log.warning("unsupported_extension", path=str(path), suffix=path.suffix)
         raise ValueError(f"Unsupported file type: {path.suffix!r}")
     return loader(path)
