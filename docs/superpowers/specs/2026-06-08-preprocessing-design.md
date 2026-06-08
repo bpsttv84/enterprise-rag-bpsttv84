@@ -89,7 +89,7 @@ impl/
 - `chunk(text: str, strategy: ChunkStrategy) -> list[str]`.
   - **FIXED** — скользящее окно размером `chunk_size` с перекрытием `overlap`, измерение через `length_function`.
   - **RECURSIVE** — `langchain_text_splitters.RecursiveCharacterTextSplitter` (с тем же `chunk_size`/`overlap`/`length_function`).
-  - **SEMANTIC** — разбивка по абзацам (двойной перенос `\n\n`), затем слияние мелких абзацев до `chunk_size`.
+  - **SEMANTIC** — разбивка по абзацам (двойной перенос `\n\n`), затем слияние мелких абзацев до `chunk_size`. Абзац длиннее `chunk_size` остаётся отдельным чанком и НЕ дробится (соответствует курсовой спецификации; дробление крупных абзацев — возможный будущий апгрейд).
 - **Шов:** `length_function` (символы по умолчанию → token-aware tiktoken позже).
 - Комментарий: `# Lesson 3 — Chunking strategies`.
 
