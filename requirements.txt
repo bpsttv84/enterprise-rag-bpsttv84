@@ -1,5 +1,9 @@
 # runtime
 langchain-text-splitters>=1.0
 structlog>=24.1
+pdfplumber>=0.11
+python-docx>=1.1
+tqdm>=4.66
 # dev
 pytest>=8.0
+fpdf2>=2.7
