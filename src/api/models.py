@@ -1,0 +1,40 @@
+"""API request/response schemas (pydantic). # Lesson 10 — typed API contracts"""
+from pydantic import BaseModel
+
+
+class QueryRequest(BaseModel):
+    query: str
+    department: str = "general"
+
+
+class SourceItem(BaseModel):
+    chunk_id: str
+    text: str
+    score: float
+
+
+class QueryResponse(BaseModel):
+    answer: str
+    sources: list[SourceItem]
+    model_used: str
+    complexity: str
+    latency_ms: float
+    deterministic_passed: bool | None = None
+
+
+class IngestRequest(BaseModel):
+    file_path: str
+    department: str = "general"
+    strategy: str = "recursive"
+
+
+class IngestResponse(BaseModel):
+    source_file: str
+    chunks_produced: int = 0
+    pii_found: int = 0
+    duplicate_skipped: bool = False
+    error: str | None = None
+
+
+class HealthResponse(BaseModel):
+    status: str
