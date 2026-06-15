@@ -2,10 +2,12 @@ from config import Settings
 
 
 def test_defaults():
-    s = Settings()
-    assert s.EMBEDDING_DIM == 768
-    assert s.EMBEDDING_MODEL == "text-embedding-004"
-    assert s.COLLECTION_NAME == "enterprise_docs_gemini_te004_v1"
+    # _env_file=None — перевіряємо саме дефолти коду, незалежно від локального .env
+    s = Settings(_env_file=None)
+    assert s.EMBEDDING_DIM == 3072
+    assert s.EMBEDDING_MODEL == "gemini-embedding-001"
+    assert s.COLLECTION_NAME == "enterprise_docs_gemini_emb001_v1"
+    assert s.FORCE_LOCAL_LLM is True
     assert s.TOP_K_RERANK == 5
     assert s.RRF_K == 60
     assert 0 < s.CHUNK_OVERLAP < s.CHUNK_SIZE

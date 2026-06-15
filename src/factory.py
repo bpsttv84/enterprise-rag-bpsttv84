@@ -44,10 +44,16 @@ def build_query_service(settings: Settings) -> QueryService:
         settings.TOP_K_RERANK,
         settings.RRF_K,
     )
-    # Демо без Gemini-биллинга: генерация полностью на локальной Ollama (оба маршрута роутера).
-    # Gemini generate_content требует платного плана → чтобы не ловить 429, complex тоже идёт в Ollama.
+    # Гібридний роутер (Заняття 6): прості запити → локальна Ollama, складні → Gemini API.
+    # FORCE_LOCAL_LLM=true → обидва маршрути на Ollama (запуск без платного плану Gemini).
     ollama = OllamaClient(settings.OLLAMA_HOST, settings.OLLAMA_MODEL)
-    router = LLMRouter(ollama, ollama, settings.SIMPLE_QUERY_MAX_LEN)
+    if settings.FORCE_LOCAL_LLM:
+        complex_client = ollama
+    else:
+        complex_client = GeminiClient(
+            settings.GEMINI_API_KEY, settings.GEMINI_LLM_MODEL, settings.GEMINI_PRO_MODEL
+        )
+    router = LLMRouter(ollama, complex_client, settings.SIMPLE_QUERY_MAX_LEN)
     return QueryService(retriever, router, DeterministicEvaluator())
 
 
