@@ -58,6 +58,18 @@ def build_query_service(settings: Settings) -> QueryService:
     return QueryService(retriever, router, DeterministicEvaluator())
 
 
+def build_judge_generate(settings: Settings):
+    """async callable (prompt, system)->LLMResponse для LLM-as-a-Judge.
+
+    FORCE_LOCAL_LLM=true → суддя локально (Ollama). Інакше — Gemini Pro (потрібен біллінг).
+    """
+    if settings.FORCE_LOCAL_LLM:
+        return OllamaClient(settings.OLLAMA_HOST, settings.OLLAMA_MODEL).generate
+    return GeminiClient(
+        settings.GEMINI_API_KEY, settings.GEMINI_LLM_MODEL, settings.GEMINI_PRO_MODEL
+    ).generate_pro
+
+
 def build_query_agent(settings: Settings) -> QueryAgent:
     """Agentic RAG (Lesson 11): обгортка над QueryService з decomposition + self-reflection."""
     svc = build_query_service(settings)

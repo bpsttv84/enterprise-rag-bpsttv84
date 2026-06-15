@@ -10,8 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from config import get_settings  # noqa: E402
 from src.evaluation.llm_judge import LLMJudge  # noqa: E402
 from src.evaluation.mlflow_tracker import MLflowTracker  # noqa: E402
-from src.factory import build_query_service  # noqa: E402
-from src.llm.gemini_client import GeminiClient  # noqa: E402
+from src.factory import build_judge_generate, build_query_service  # noqa: E402
 
 QUESTIONS = [
     "що таке RAG система?",
@@ -25,8 +24,7 @@ QUESTIONS = [
 async def main() -> None:
     s = get_settings()
     svc = build_query_service(s)
-    gemini = GeminiClient(s.GEMINI_API_KEY, s.GEMINI_LLM_MODEL, s.GEMINI_PRO_MODEL)
-    judge = LLMJudge(gemini.generate_pro)
+    judge = LLMJudge(build_judge_generate(s))  # локально (Ollama) при FORCE_LOCAL_LLM
     tracker = MLflowTracker(s.MLFLOW_TRACKING_URI, enabled=True)
 
     print(f"{'query':40} | score | model | lat(ms) | det")
