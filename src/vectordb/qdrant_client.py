@@ -47,15 +47,22 @@ class QdrantWrapper:
         for start in range(0, len(points), 100):  # батчами по 100
             self._client.upsert(self._collection, points=points[start : start + 100])
 
-    def scroll_all(self, batch: int = 256) -> list[tuple[str, str]]:
-        """Выгрузить все (chunk_id, text) — для построения BM25-индекса при старте."""
-        out: list[tuple[str, str]] = []
+    def scroll_all(self, batch: int = 256) -> list[tuple[str, str, str]]:
+        """Выгрузить все (chunk_id, text, department) — для построения BM25-индекса при старте."""
+        out: list[tuple[str, str, str]] = []
         offset = None
         while True:
             points, offset = self._client.scroll(
                 self._collection, with_payload=True, limit=batch, offset=offset
             )
-            out.extend((str(p.id), (p.payload or {}).get("text", "")) for p in points)
+            out.extend(
+                (
+                    str(p.id),
+                    (p.payload or {}).get("text", ""),
+                    (p.payload or {}).get("department", ""),
+                )
+                for p in points
+            )
             if offset is None:
                 break
         return out

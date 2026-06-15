@@ -37,7 +37,7 @@ class HybridRetriever:
     def retrieve(self, query: str, department: str | None = None) -> list[RetrievedChunk]:
         q_vec = self._embedder.embed_text(query)
         dense = self._qdrant.search(q_vec, department, self._top_k_dense)
-        sparse = self._bm25.search(query, self._top_k_sparse)
+        sparse = self._bm25.search(query, self._top_k_sparse, department)
 
         text_map: dict[str, str] = {c.chunk_id: c.text for c in dense}
         # карта метаданных (имя файла + отдел) из payload dense-результатов
