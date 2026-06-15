@@ -9,6 +9,7 @@ from src.ingestion.orchestrator import DocumentProcessor
 from src.llm.gemini_client import GeminiClient
 from src.llm.ollama_client import OllamaClient
 from src.llm.router import LLMRouter
+from src.observability.langfuse_tracer import LangfuseTracer
 from src.preprocessing.chunker import DocumentChunker
 from src.preprocessing.deduplicator import Deduplicator
 from src.preprocessing.pii_redactor import PIIRedactor
@@ -55,7 +56,10 @@ def build_query_service(settings: Settings) -> QueryService:
             settings.GEMINI_API_KEY, settings.GEMINI_LLM_MODEL, settings.GEMINI_PRO_MODEL
         )
     router = LLMRouter(ollama, complex_client, settings.SIMPLE_QUERY_MAX_LEN)
-    return QueryService(retriever, router, DeterministicEvaluator())
+    tracer = LangfuseTracer(
+        settings.LANGFUSE_PUBLIC_KEY, settings.LANGFUSE_SECRET_KEY, settings.LANGFUSE_HOST
+    )  # no-op без ключів
+    return QueryService(retriever, router, DeterministicEvaluator(), tracer=tracer)
 
 
 def build_judge_generate(settings: Settings):

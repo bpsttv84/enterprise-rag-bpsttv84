@@ -24,6 +24,27 @@ services:
     #           count: 1
     #           capabilities: [gpu]
 
+  # --- LLMOps observability (Lesson 12, опційно). Підіймати профілем: docker compose --profile obs up ---
+  langfuse-db:
+    image: postgres:16
+    profiles: ["obs"]
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: langfuse
+      POSTGRES_DB: langfuse
+    volumes: ["langfuse_db:/var/lib/postgresql/data"]
+
+  langfuse:
+    image: langfuse/langfuse:2
+    profiles: ["obs"]
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgresql://langfuse:langfuse@langfuse-db:5432/langfuse
+      NEXTAUTH_SECRET: change-me
+      SALT: change-me
+      NEXTAUTH_URL: http://localhost:3000
+    depends_on: [langfuse-db]
+
   api:
     build:
       context: .
@@ -49,3 +70,4 @@ volumes:
   qdrant_storage: {}
   mlruns: {}
   ollama: {}
+  langfuse_db: {}

@@ -20,10 +20,11 @@ class QueryAnswer:
 class QueryService:
     """Полный online-поток ответа. Компоненты инъектируются (тестируется на фейках)."""
 
-    def __init__(self, retriever, router, evaluator=None) -> None:
+    def __init__(self, retriever, router, evaluator=None, tracer=None) -> None:
         self._retriever = retriever
         self._router = router
         self._evaluator = evaluator
+        self._tracer = tracer  # опційний LangfuseTracer (LLMOps observability)
 
     async def answer(self, query: str, department: str = "general") -> QueryAnswer:
         t0 = time.perf_counter()
@@ -31,6 +32,13 @@ class QueryService:
         context = build_context([c.text for c in chunks])
         resp, complexity = await self._router.generate(query, context, department)
         latency_ms = (time.perf_counter() - t0) * 1000
+
+        if self._tracer is not None:
+            self._tracer.trace_query(
+                query=query, department=department, answer=resp.text,
+                model=resp.model, latency_ms=latency_ms, complexity=complexity,
+                chunks=len(chunks),
+            )
 
         passed = None
         det_breakdown: dict = {}
