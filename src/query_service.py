@@ -13,6 +13,8 @@ class QueryAnswer:
     complexity: str = ""
     latency_ms: float = 0.0
     deterministic_passed: bool | None = None
+    retrieved: int = 0
+    deterministic: dict = field(default_factory=dict)
 
 
 class QueryService:
@@ -31,14 +33,33 @@ class QueryService:
         latency_ms = (time.perf_counter() - t0) * 1000
 
         passed = None
+        det_breakdown: dict = {}
         if self._evaluator is not None:
-            passed = self._evaluator.evaluate(resp.text, latency_ms).passed
+            det = self._evaluator.evaluate(resp.text, latency_ms)
+            passed = det.passed
+            det_breakdown = {
+                "pii_leaked": det.pii_leaked,
+                "latency_ok": det.latency_ok,
+                "language_ok": det.language_ok,
+                "format_ok": det.format_ok,
+            }
 
         return QueryAnswer(
             answer=resp.text,
-            sources=[{"chunk_id": c.chunk_id, "text": c.text, "score": c.score} for c in chunks],
+            sources=[
+                {
+                    "chunk_id": c.chunk_id,
+                    "text": c.text,
+                    "score": c.score,
+                    "source_file": getattr(c, "source_file", ""),
+                    "department": getattr(c, "department", ""),
+                }
+                for c in chunks
+            ],
             model_used=resp.model,
             complexity=complexity,
             latency_ms=latency_ms,
             deterministic_passed=passed,
+            retrieved=len(chunks),
+            deterministic=det_breakdown,
         )

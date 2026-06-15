@@ -9,6 +9,8 @@ class RetrievedChunk:
     chunk_id: str
     text: str
     score: float
+    source_file: str = ""
+    department: str = ""
 
 
 class HybridRetriever:
@@ -38,6 +40,14 @@ class HybridRetriever:
         sparse = self._bm25.search(query, self._top_k_sparse)
 
         text_map: dict[str, str] = {c.chunk_id: c.text for c in dense}
+        # карта метаданных (имя файла + отдел) из payload dense-результатов
+        meta_map: dict[str, tuple[str, str]] = {
+            c.chunk_id: (
+                (c.payload or {}).get("source_file", ""),
+                (c.payload or {}).get("department", ""),
+            )
+            for c in dense
+        }
         for cid, _ in sparse:
             text_map.setdefault(cid, self._bm25.text_of(cid))
 
@@ -46,4 +56,7 @@ class HybridRetriever:
 
         candidates = [(cid, text_map.get(cid, "")) for cid, _ in fused]
         reranked = self._reranker.rerank(query, candidates, self._top_k_rerank)
-        return [RetrievedChunk(cid, text_map.get(cid, ""), score) for cid, score in reranked]
+        return [
+            RetrievedChunk(cid, text_map.get(cid, ""), score, *meta_map.get(cid, ("", "")))
+            for cid, score in reranked
+        ]

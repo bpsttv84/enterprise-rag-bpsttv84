@@ -11,6 +11,8 @@ class SourceItem(BaseModel):
     chunk_id: str
     text: str
     score: float
+    source_file: str = ""
+    department: str = ""
 
 
 class QueryResponse(BaseModel):
@@ -20,6 +22,8 @@ class QueryResponse(BaseModel):
     complexity: str
     latency_ms: float
     deterministic_passed: bool | None = None
+    retrieved: int = 0
+    deterministic: dict = {}
 
 
 class IngestRequest(BaseModel):
@@ -38,3 +42,11 @@ class IngestResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: str
+
+
+class StatsResponse(BaseModel):
+    collection: str
+    points: int
+    embedding_model: str
+    embedding_dim: int
+    llm_model: str
