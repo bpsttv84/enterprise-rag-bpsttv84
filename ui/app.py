@@ -38,7 +38,11 @@ st.divider()
 # ─────────────────────────── Sidebar: налаштування + завантаження ───────────────────────────
 with st.sidebar:
     st.header("⚙️ Налаштування запиту")
-    department = st.selectbox("Відділ (namespace)", ["general", "hr", "legal", "engineering", "finance"])
+    department = st.selectbox(
+        "Відділ (namespace)", ["general", "hr", "legal", "engineering", "finance", "benchmark"]
+    )
+    agent_mode = st.checkbox("🤖 Agentic режим (multi-hop)", value=False,
+                             help="Декомпозиція складних питань + self-reflection (Lesson 11)")
     show_sources = st.checkbox("Показувати джерела", value=True)
     show_metrics = st.checkbox("Показувати метрики", value=True)
 
@@ -56,32 +60,41 @@ with st.sidebar:
         type=["pdf", "docx", "txt"],
         accept_multiple_files=True,
     )
+    st.caption("ℹ️ Великі файли індексуються довше (по embedding-виклику на чанк).")
     if st.button("Проіндексувати", type="secondary") and uploaded:
+        results = []  # persistent: показуємо навіть після завершення
         with st.status("Індексація…", expanded=True) as status:
-            tot_chunks = tot_pii = tot_dup = 0
             for f in uploaded:
-                st.write(f"📄 {f.name} — завантаження…")
+                st.write(f"📄 {f.name} — обробка…")
                 try:
                     r = httpx.post(
                         f"{API_URL}/api/v1/ingest/file",
                         files={"file": (f.name, f.getvalue())},
                         data={"department": up_department, "strategy": up_strategy},
-                        timeout=180,
+                        timeout=600,
                     )
                     r.raise_for_status()
-                    d = r.json()
-                    tot_chunks += d.get("chunks_produced", 0)
-                    tot_pii += d.get("pii_found", 0)
-                    tot_dup += int(d.get("duplicate_skipped", False))
-                    flag = "♻️ дубль" if d.get("duplicate_skipped") else f"✅ чанків: {d.get('chunks_produced')}"
-                    st.write(f"   {flag} · PII знеособлено: {d.get('pii_found')}")
+                    results.append((f.name, r.json(), None))
                 except Exception as exc:  # noqa: BLE001
-                    st.write(f"   ❌ помилка: {exc}")
-            status.update(
-                label=f"Готово: чанків +{tot_chunks}, PII {tot_pii}, дублів {tot_dup}",
-                state="complete",
-            )
-        st.toast("Документи проіндексовано — онови сторінку для оновлення лічильника")
+                    results.append((f.name, None, str(exc)))
+            ok = sum(1 for _, d, e in results if d and not e)
+            status.update(label=f"Оброблено файлів: {ok}/{len(results)}", state="complete")
+
+        # persistent-таблиця результатів (видно завжди)
+        tot_chunks = tot_pii = tot_dup = 0
+        for name, d, err in results:
+            if err:
+                st.error(f"📄 {name}: ❌ {err}")
+            elif d.get("error"):
+                st.warning(f"📄 {name}: ⚠️ {d['error']} (тексту не видобуто — напр. скан-PDF без OCR)")
+            elif d.get("duplicate_skipped"):
+                st.info(f"📄 {name}: ♻️ дубль (вже в індексі)")
+                tot_dup += 1
+            else:
+                st.success(f"📄 {name}: ✅ чанків {d.get('chunks_produced')}, PII знеособлено {d.get('pii_found')}")
+                tot_chunks += d.get("chunks_produced", 0)
+                tot_pii += d.get("pii_found", 0)
+        st.caption(f"Разом: чанків +{tot_chunks}, PII {tot_pii}, дублів {tot_dup}. Онови сторінку (F5) для лічильника.")
 
     st.caption(f"API: {API_URL}")
 
@@ -89,18 +102,21 @@ with st.sidebar:
 query = st.text_area("Ваше питання", placeholder="Напр.: який порядок оформлення відрядження?")
 
 if st.button("Запитати", type="primary") and query.strip():
-    # Видимість етапів конвеєра — користувач бачить, що відбувається
+    endpoint = "/api/v1/agent" if agent_mode else "/api/v1/query"
     with st.status("Обробка запиту…", expanded=True) as status:
         st.write("① Embedding запиту (Gemini)…")
         st.write("② Гібридний пошук: dense (Qdrant) + sparse (BM25)…")
         st.write("③ Злиття RRF → переранжування BGE (top-5)…")
-        st.write("④ Генерація відповіді (llama3.1:8b на RTX 3090)…")
+        if agent_mode:
+            st.write("④ Agentic: декомпозиція → retrieval по підпитаннях → синтез → self-reflection…")
+        else:
+            st.write("④ Генерація відповіді (llama3.1:8b на RTX 3090)…")
         t0 = time.time()
         try:
             resp = httpx.post(
-                f"{API_URL}/api/v1/query",
+                f"{API_URL}{endpoint}",
                 json={"query": query, "department": department},
-                timeout=180,
+                timeout=300,
             )
             resp.raise_for_status()
             data = resp.json()
@@ -113,7 +129,17 @@ if st.button("Запитати", type="primary") and query.strip():
     st.markdown("### 💬 Відповідь")
     st.write(data["answer"])
 
-    if show_metrics:
+    if agent_mode:
+        a1, a2, a3 = st.columns(3)
+        a1.metric("🧭 Складність", "multi-hop" if data.get("is_complex") else "simple")
+        a2.metric("🪞 Self-reflection", round(data.get("reflection_score", 0.0), 2))
+        a3.metric("🔎 Джерел", len(data.get("sources", [])))
+        if data.get("sub_queries"):
+            st.markdown("#### 🧩 Підпитання (декомпозиція)")
+            for i, sq in enumerate(data["sub_queries"], 1):
+                st.markdown(f"{i}. {sq}")
+
+    if not agent_mode and show_metrics:
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("🤖 Модель", data["model_used"])
         c2.metric("🧭 Складність", data["complexity"])
