@@ -11,12 +11,31 @@ from src.api.models import (
 )
 
 
-def create_app(query_service=None, ingest_processor=None) -> FastAPI:
+def create_app(query_service=None, ingest_processor=None, autostart: bool = False) -> FastAPI:
     app = FastAPI(title="Enterprise RAG (study)", version="1.0.0")
     if query_service is not None:
         app.state.query_service = query_service
     if ingest_processor is not None:
         app.state.ingest_processor = ingest_processor
+
+    if autostart:
+        @app.on_event("startup")
+        async def _startup() -> None:  # noqa: D401 — собрать реальные сервисы из env
+            import structlog
+
+            from config import get_settings
+            from src.factory import build_ingest_processor, build_query_service
+
+            log = structlog.get_logger()
+            settings = get_settings()
+            for attr, builder in (
+                ("query_service", build_query_service),
+                ("ingest_processor", build_ingest_processor),
+            ):
+                try:
+                    setattr(app.state, attr, builder(settings))
+                except Exception as exc:  # noqa: BLE001 — сервис может быть недоступен
+                    log.warning("autostart_failed", component=attr, error=str(exc))
 
     @app.get("/health", response_model=HealthResponse)
     async def health() -> HealthResponse:
@@ -50,4 +69,4 @@ def create_app(query_service=None, ingest_processor=None) -> FastAPI:
     return app
 
 
-app = create_app()
+app = create_app(autostart=True)
