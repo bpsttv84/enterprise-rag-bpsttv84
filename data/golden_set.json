@@ -1,0 +1,14 @@
+[
+  {"id": "hr-01", "question": "Скільки днів щорічної основної відпустки належить працівнику?", "department": "hr", "expected_facts": ["24"], "expected_source": "hr_vidpustka"},
+  {"id": "hr-02", "question": "За скільки днів до початку подається заява на відпустку?", "department": "hr", "expected_facts": ["14"], "expected_source": "hr_vidpustka"},
+  {"id": "hr-03", "question": "Яким документом оформлюється відрядження?", "department": "hr", "expected_facts": ["наказ"], "expected_source": "hr_vidryadzhennia"},
+  {"id": "hr-04", "question": "Протягом скількох робочих днів подається авансовий звіт після повернення з відрядження?", "department": "hr", "expected_facts": ["5"], "expected_source": "hr_vidryadzhennia"},
+  {"id": "legal-01", "question": "Що проходять усі договори перед підписанням?", "department": "legal", "expected_facts": ["перевірку"], "expected_source": "legal_dogovir"},
+  {"id": "legal-02", "question": "Чим оформлюються зміни до підписаних договорів?", "department": "legal", "expected_facts": ["додатковою угодою"], "expected_source": "legal_dogovir"},
+  {"id": "legal-03", "question": "Скільки років діє зобов'язання про нерозголошення за NDA?", "department": "legal", "expected_facts": ["3"], "expected_source": "legal_nda"},
+  {"id": "eng-01", "question": "Через що виконується розгортання сервісів у production?", "department": "engineering", "expected_facts": ["CI/CD"], "expected_source": "eng_regulament"},
+  {"id": "eng-02", "question": "Що обов'язково проходять усі зміни коду перед злиттям у головну гілку?", "department": "engineering", "expected_facts": ["code review"], "expected_source": "eng_regulament"},
+  {"id": "fin-01", "question": "Протягом скількох робочих днів подається авансовий звіт до фінансового відділу?", "department": "finance", "expected_facts": ["5"], "expected_source": "finance_vidshkoduvannia"},
+  {"id": "fin-02", "question": "Протягом скількох робочих днів здійснюється відшкодування на банківську картку?", "department": "finance", "expected_facts": ["10"], "expected_source": "finance_vidshkoduvannia"},
+  {"id": "fin-03", "question": "До якого числа подається бюджетний запит на наступний квартал?", "department": "finance", "expected_facts": ["20"], "expected_source": "finance_budget"}
+]

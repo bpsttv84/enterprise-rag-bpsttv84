@@ -1,0 +1,73 @@
+# Docker Compose: Qdrant + MLflow + Ollama + API + UI. # Lesson 13 — orchestration
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports: ["6333:6333"]
+    volumes: ["qdrant_storage:/qdrant/storage"]
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:latest
+    ports: ["5000:5000"]
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////mlruns/mlflow.db --default-artifact-root /mlruns/artifacts
+    volumes: ["mlruns:/mlruns"]
+
+  ollama:
+    image: ollama/ollama:latest
+    ports: ["11434:11434"]
+    volumes: ["ollama:/root/.ollama"]
+    # --- RTX 3090: раскомментировать для GPU-ускорения локальной LLM ---
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  # --- LLMOps observability (Lesson 12, опційно). Підіймати профілем: docker compose --profile obs up ---
+  langfuse-db:
+    image: postgres:16
+    profiles: ["obs"]
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: langfuse
+      POSTGRES_DB: langfuse
+    volumes: ["langfuse_db:/var/lib/postgresql/data"]
+
+  langfuse:
+    image: langfuse/langfuse:2
+    profiles: ["obs"]
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgresql://langfuse:langfuse@langfuse-db:5432/langfuse
+      NEXTAUTH_SECRET: change-me
+      SALT: change-me
+      NEXTAUTH_URL: http://localhost:3000
+    depends_on: [langfuse-db]
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports: ["8000:8000"]
+    env_file: .env
+    environment:
+      - QDRANT_HOST=qdrant
+      - OLLAMA_HOST=http://ollama:11434
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    depends_on: [qdrant, ollama]
+
+  ui:
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+    ports: ["8501:8501"]
+    environment:
+      - API_URL=http://api:8000
+    depends_on: [api]
+
+volumes:
+  qdrant_storage: {}
+  mlruns: {}
+  ollama: {}
+  langfuse_db: {}
