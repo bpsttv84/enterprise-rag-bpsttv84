@@ -1,8 +1,9 @@
 """FastAPI app. # Lesson 10 — async API, versioned routes, health, DI for testability"""
 from fastapi import Depends, FastAPI, File, Form, UploadFile
 
-from src.api.deps import get_ingest_processor, get_query_service
+from src.api.deps import get_ingest_processor, get_query_agent, get_query_service
 from src.api.models import (
+    AgentQueryResponse,
     HealthResponse,
     IngestRequest,
     IngestResponse,
@@ -12,12 +13,16 @@ from src.api.models import (
 )
 
 
-def create_app(query_service=None, ingest_processor=None, autostart: bool = False) -> FastAPI:
+def create_app(
+    query_service=None, ingest_processor=None, query_agent=None, autostart: bool = False
+) -> FastAPI:
     app = FastAPI(title="Enterprise RAG (study)", version="1.0.0")
     if query_service is not None:
         app.state.query_service = query_service
     if ingest_processor is not None:
         app.state.ingest_processor = ingest_processor
+    if query_agent is not None:
+        app.state.query_agent = query_agent
 
     if autostart:
         @app.on_event("startup")
@@ -25,13 +30,18 @@ def create_app(query_service=None, ingest_processor=None, autostart: bool = Fals
             import structlog
 
             from config import get_settings
-            from src.factory import build_ingest_processor, build_query_service
+            from src.factory import (
+                build_ingest_processor,
+                build_query_agent,
+                build_query_service,
+            )
 
             log = structlog.get_logger()
             settings = get_settings()
             for attr, builder in (
                 ("query_service", build_query_service),
                 ("ingest_processor", build_ingest_processor),
+                ("query_agent", build_query_agent),
             ):
                 try:
                     setattr(app.state, attr, builder(settings))
@@ -54,6 +64,19 @@ def create_app(query_service=None, ingest_processor=None, autostart: bool = Fals
             deterministic_passed=ans.deterministic_passed,
             retrieved=ans.retrieved,
             deterministic=ans.deterministic,
+        )
+
+    @app.post("/api/v1/agent", response_model=AgentQueryResponse)
+    async def agent_query(req: QueryRequest, agent=Depends(get_query_agent)) -> AgentQueryResponse:
+        """Agentic RAG (Lesson 11): decomposition + multi-hop retrieval + self-reflection."""
+        ans = await agent.run(req.query, req.department)
+        return AgentQueryResponse(
+            answer=ans.answer,
+            is_complex=ans.is_complex,
+            sub_queries=ans.sub_queries,
+            reflection_score=ans.reflection_score,
+            model_used=ans.model_used,
+            sources=ans.sources,
         )
 
     @app.post("/api/v1/ingest", response_model=IngestResponse)

@@ -26,6 +26,15 @@ class QueryResponse(BaseModel):
     deterministic: dict = {}
 
 
+class AgentQueryResponse(BaseModel):
+    answer: str
+    is_complex: bool
+    sub_queries: list[str] = []
+    reflection_score: float = 0.0
+    model_used: str = ""
+    sources: list[SourceItem] = []
+
+
 class IngestRequest(BaseModel):
     file_path: str
     department: str = "general"

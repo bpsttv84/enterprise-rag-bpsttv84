@@ -22,6 +22,20 @@ class FakeProcessor:
         return IngestStats(source_file=path, chunks_produced=3, pii_found=1)
 
 
+class FakeAgent:
+    async def run(self, query, department="general"):
+        from src.agents.query_agent import AgentAnswer
+
+        return AgentAnswer(
+            answer="синтез",
+            is_complex=True,
+            sub_queries=["A", "B"],
+            reflection_score=0.8,
+            model_used="llama3.1:8b",
+            sources=[{"chunk_id": "c1", "text": "t", "score": 0.9}],
+        )
+
+
 def test_health():
     client = TestClient(create_app())
     r = client.get("/health")
@@ -53,3 +67,14 @@ def test_ingest_ok():
     body = r.json()
     assert body["chunks_produced"] == 3
     assert body["pii_found"] == 1
+
+
+def test_agent_query_ok():
+    client = TestClient(create_app(query_agent=FakeAgent()))
+    r = client.post("/api/v1/agent", json={"query": "порівняй A та B", "department": "general"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["is_complex"] is True
+    assert body["sub_queries"] == ["A", "B"]
+    assert body["reflection_score"] == 0.8
+    assert body["sources"][0]["chunk_id"] == "c1"

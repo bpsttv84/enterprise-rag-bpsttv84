@@ -14,3 +14,10 @@ def get_ingest_processor(request: Request):
     if proc is None:
         raise HTTPException(status_code=503, detail="ingest processor not configured")
     return proc
+
+
+def get_query_agent(request: Request):
+    agent = getattr(request.app.state, "query_agent", None)
+    if agent is None:
+        raise HTTPException(status_code=503, detail="query agent not configured")
+    return agent

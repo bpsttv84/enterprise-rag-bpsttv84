@@ -4,6 +4,7 @@ from qdrant_client import QdrantClient
 from config import Settings
 from src.embeddings.embedder import Embedder, GeminiEmbeddingBackend
 from src.evaluation.deterministic import DeterministicEvaluator
+from src.agents.query_agent import QueryAgent
 from src.ingestion.orchestrator import DocumentProcessor
 from src.llm.gemini_client import GeminiClient
 from src.llm.ollama_client import OllamaClient
@@ -55,6 +56,13 @@ def build_query_service(settings: Settings) -> QueryService:
         )
     router = LLMRouter(ollama, complex_client, settings.SIMPLE_QUERY_MAX_LEN)
     return QueryService(retriever, router, DeterministicEvaluator())
+
+
+def build_query_agent(settings: Settings) -> QueryAgent:
+    """Agentic RAG (Lesson 11): обгортка над QueryService з decomposition + self-reflection."""
+    svc = build_query_service(settings)
+    llm = OllamaClient(settings.OLLAMA_HOST, settings.OLLAMA_MODEL)
+    return QueryAgent(svc, llm)
 
 
 def build_ingest_processor(settings: Settings) -> DocumentProcessor:
