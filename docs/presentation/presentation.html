@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enterprise RAG — захист проєктної роботи</title>
+<style>
+  :root{
+    --bg:#0b0d10; --panel:#15181d; --panel2:#1d2127; --line:#2a2f37;
+    --text:#e6e8ec; --muted:#9aa3ad;
+    --accent:#7cd1ff; --accent2:#ffd166; --accent3:#9be37c; --accent4:#c79bff; --accent5:#ff7eb6;
+    --warn:#ff7676; --ok:#9be37c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .wrap{max-width:1240px;margin:0 auto;padding:24px}
+  h1{font-size:30px;letter-spacing:.5px;margin:0 0 6px}
+  h1 small{color:var(--muted);font-weight:400;font-size:14px;display:block;margin-top:6px;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+  .sub{color:var(--muted);margin-bottom:24px;font-size:14px;line-height:1.6;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+
+  nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+  nav.toc a{font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:12px;color:var(--accent);text-decoration:none;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+  nav.toc a:hover{border-color:var(--accent)}
+
+  section{margin:30px 0;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:14px;scroll-margin-top:20px}
+  section h2{font-size:20px;margin:0 0 8px;color:#fff;letter-spacing:.5px}
+  section h2 .num{color:var(--accent);font-weight:400}
+  section .lead{color:var(--muted);margin:0 0 18px;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:14px;line-height:1.6}
+  section h3{font-size:13px;margin:18px 0 8px;color:#fff;text-transform:uppercase;letter-spacing:1.2px}
+
+  .pad{font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;line-height:1.65;color:#cdd5de}
+  .pad b{color:#fff}
+  code{background:#11151a;border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--accent)}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media(max-width:980px){.grid2,.grid3{grid-template-columns:1fr}}
+
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card h4{margin:0 0 8px;font-size:13px;color:#fff;letter-spacing:.5px}
+  .card p{margin:0;color:#cdd5de;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:13px;line-height:1.55}
+
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:13px}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px;background:var(--panel2)}
+  td b{color:#fff}
+  td code{font-size:12px}
+  td.yes{color:var(--ok)}
+
+  pre{background:#0a0c0f;border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:12px;line-height:1.5;color:#cdd5de;margin:8px 0}
+  pre .k{color:#ff7eb6}.pre .s{color:#9be37c}
+
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:11px;color:var(--muted)}
+  .pill.ok{background:rgba(155,227,124,0.15);border-color:var(--ok);color:var(--ok)}
+  .pill.acc{background:rgba(124,209,255,0.15);border-color:var(--accent);color:var(--accent)}
+  .pill.warn{background:rgba(255,214,102,0.15);border-color:var(--accent2);color:var(--accent2)}
+
+  .keypoint{padding:12px 14px;background:rgba(124,209,255,0.08);border:1px solid rgba(124,209,255,0.3);border-left:3px solid var(--accent);border-radius:8px;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;line-height:1.6;color:#cdd5de;margin:10px 0}
+  .keypoint b{color:#fff}
+
+  .checklist{list-style:none;padding:0;margin:0}
+  .checklist li{padding:9px 12px 9px 36px;margin:5px 0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:13px;line-height:1.5;color:#cdd5de;position:relative}
+  .checklist li:before{content:"✓";position:absolute;left:12px;top:9px;color:var(--ok);font-weight:700}
+  .checklist li b{color:#fff}
+
+  .steps{list-style:none;counter-reset:s;padding:0;margin:0}
+  .steps li{counter-increment:s;padding:12px 14px 12px 46px;margin:8px 0;background:var(--panel2);border:1px solid var(--line);border-radius:10px;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:13px;line-height:1.6;color:#cdd5de;position:relative}
+  .steps li:before{content:counter(s);position:absolute;left:12px;top:11px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#0b0d10;font-weight:700;text-align:center;line-height:22px;font-family:ui-monospace,monospace}
+  .steps li b{color:#fff}
+
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0;font-family:ui-monospace,monospace;font-size:12px}
+  .flow .node{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:#fff}
+  .flow .node.acc{border-color:var(--accent);color:var(--accent)}
+  .flow .node.gpu{border-color:var(--accent3);color:var(--accent3)}
+  .flow .arr{color:var(--muted)}
+
+  .hero{background:linear-gradient(135deg,#0d1620 0%,#11171f 100%);border:1px solid rgba(124,209,255,0.3);border-radius:14px;padding:22px;margin:0 0 8px}
+  .hero .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  footer{color:var(--muted);font-size:12px;text-align:center;margin:30px 0 10px;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <h1>Enterprise RAG — корпоративний асистент бази знань
+      <small>Проєктна робота · AI Engineering · мультитенантний RAG із повним production-pipeline</small>
+    </h1>
+    <div class="tags">
+      <span class="pill acc">Gemini embeddings</span>
+      <span class="pill acc">Qdrant hybrid search</span>
+      <span class="pill acc">BGE reranker</span>
+      <span class="pill acc">Ollama llama3.1:8b · RTX 3090</span>
+      <span class="pill acc">FastAPI + Streamlit</span>
+      <span class="pill ok">112 тестів · TDD</span>
+    </div>
+  </div>
+
+  <nav class="toc">
+    <a href="#goal">1 · Мета</a>
+    <a href="#arch">2 · Архітектура</a>
+    <a href="#flow">3 · Потік даних</a>
+    <a href="#lessons">4 · Теми курсу</a>
+    <a href="#demo">5 · Демо</a>
+    <a href="#metrics">6 · Виміряні результати</a>
+    <a href="#upload">7 · Завантаження документів</a>
+    <a href="#quality">8 · Інженерія та якість</a>
+    <a href="#stack">9 · Стек і запуск</a>
+  </nav>
+
+  <section id="goal">
+    <h2><span class="num">01.</span> Мета та призначення</h2>
+    <p class="lead">Корпоративна RAG-система: співробітник ставить запитання природною мовою → отримує відповідь, що ґрунтується <b>виключно на внутрішніх документах компанії</b>, з посиланнями на джерела.</p>
+    <div class="grid3">
+      <div class="card"><h4>Проблема</h4><p>Знання компанії розкидані по PDF/DOCX. Пошук повільний, відповіді — неточні, ризик розголошення PII.</p></div>
+      <div class="card"><h4>Рішення</h4><p>Мультитенантний RAG: приймання → препроцесинг (PII, дедуп) → векторизація → гібридний пошук → генерація відповіді локальною LLM.</p></div>
+      <div class="card"><h4>Цінність</h4><p>Швидкі відповіді з джерелами, ізоляція по відділах, корпус і відповіді <b>не покидають периметр</b> (локальна LLM на GPU).</p></div>
+    </div>
+  </section>
+
+  <section id="arch">
+    <h2><span class="num">02.</span> Архітектура (шари)</h2>
+    <p class="lead">Кожен шар — окремий модуль із чітким інтерфейсом, що тестується незалежно.</p>
+    <div class="grid2">
+      <div class="card"><h4>Ingestion</h4><p>Завантажувачі PDF/DOCX/TXT → знеособлення PII (8 патернів) → дедуплікація (SHA-256 + fuzzy) → chunking (3 стратегії).</p></div>
+      <div class="card"><h4>Embeddings + Vector DB</h4><p>Gemini <code>gemini-embedding-001</code> → Qdrant (HNSW, payload-індекси, namespace по відділах).</p></div>
+      <div class="card"><h4>Гібридний пошук</h4><p>dense (Qdrant) + sparse (BM25) → <b>RRF fusion</b> → <b>BGE reranker</b> (top-50→top-5) → контекст із "lost-in-the-middle".</p></div>
+      <div class="card"><h4>Генерація + оцінка</h4><p>Cost-aware роутер → локальна Ollama (llama3.1:8b на RTX 3090). Deterministic-перевірки + MLflow-трекінг.</p></div>
+    </div>
+    <div class="keypoint">Принцип ізоляції: шви через <code>Protocol</code> (<code>ChunkSink</code>, <code>EmbeddingBackend</code>, <code>PIIDetector</code>) — компоненти замінні без переписування пайплайну.</div>
+  </section>
+
+  <section id="flow">
+    <h2><span class="num">03.</span> Потік даних</h2>
+    <h3>Індексація (offline)</h3>
+    <div class="flow">
+      <span class="node">Документ</span><span class="arr">→</span>
+      <span class="node">loader</span><span class="arr">→</span>
+      <span class="node">PII-редакція</span><span class="arr">→</span>
+      <span class="node">дедуп</span><span class="arr">→</span>
+      <span class="node">chunking</span><span class="arr">→</span>
+      <span class="node acc">Gemini embeddings</span><span class="arr">→</span>
+      <span class="node acc">Qdrant</span>
+    </div>
+    <h3>Запит (online)</h3>
+    <div class="flow">
+      <span class="node">Запит</span><span class="arr">→</span>
+      <span class="node acc">embedding</span><span class="arr">→</span>
+      <span class="node">dense + BM25</span><span class="arr">→</span>
+      <span class="node">RRF</span><span class="arr">→</span>
+      <span class="node">BGE rerank</span><span class="arr">→</span>
+      <span class="node">контекст</span><span class="arr">→</span>
+      <span class="node gpu">Ollama (GPU)</span><span class="arr">→</span>
+      <span class="node">відповідь + джерела</span>
+    </div>
+  </section>
+
+  <section id="lessons">
+    <h2><span class="num">04.</span> Покриття тем курсу</h2>
+    <p class="lead">Кожен компонент прив'язаний до заняття — це основа усної відповіді на захисті.</p>
+    <table>
+      <tr><th>Компонент</th><th>Технологія</th><th>Заняття</th></tr>
+      <tr><td><b>Document loading</b></td><td>pdfplumber, python-docx</td><td>Зан. 2</td></tr>
+      <tr><td><b>PII redaction + dedup + chunking</b></td><td>regex (8 патернів), SHA-256+fuzzy, 3 стратегії</td><td>Зан. 3</td></tr>
+      <tr><td><b>Embeddings</b></td><td>Gemini <code>gemini-embedding-001</code></td><td>Зан. 7</td></tr>
+      <tr><td><b>Vector DB</b></td><td>Qdrant, HNSW, payload-фільтри, namespace</td><td>Зан. 8</td></tr>
+      <tr><td><b>Hybrid search + rerank</b></td><td>BM25 + RRF + BGE cross-encoder, lost-in-the-middle</td><td>Зан. 7</td></tr>
+      <tr><td><b>LLM (local + routing)</b></td><td>Ollama llama3.1:8b, cost-aware router</td><td>Зан. 6</td></tr>
+      <tr><td><b>Evaluation</b></td><td>deterministic checks + MLflow</td><td>Зан. 4, 6</td></tr>
+      <tr><td><b>API</b></td><td>FastAPI, версіонування, health, DI</td><td>Зан. 10</td></tr>
+      <tr><td><b>Containers</b></td><td>multi-stage Docker, docker-compose</td><td>Зан. 13</td></tr>
+    </table>
+  </section>
+
+  <section id="demo">
+    <h2><span class="num">05.</span> Жива демонстрація</h2>
+    <p class="lead">Система запущена локально. Проіндексовано 6 документів трьох відділів (HR / Legal / Engineering).</p>
+    <div class="grid2">
+      <div class="card"><h4>Інтерфейс</h4><p>Streamlit UI: <code>http://localhost:8501</code><br>API (FastAPI): <code>http://localhost:8000</code><br>Qdrant: <code>:6333</code> · MLflow: <code>:5000</code></p></div>
+      <div class="card"><h4>Що показати в "Джерелах"</h4><p>Розкрити блок <b>Джерела</b> — score ~0.99 у релевантного чанка. Це доказ, що відповідь <b>ґрунтована на документах</b> (без галюцинацій).</p></div>
+    </div>
+    <h3>Демо-запитання (копіювати в поле)</h3>
+    <table>
+      <tr><th>Відділ</th><th>Запит</th><th>Очікувано</th></tr>
+      <tr><td><code>hr</code></td><td>Скільки днів щорічної відпустки належить працівнику?</td><td>24 календарних дні</td></tr>
+      <tr><td><code>hr</code></td><td>Який порядок оформлення відрядження?</td><td>наказ керівника, аванс. звіт 5 днів</td></tr>
+      <tr><td><code>legal</code></td><td>Про що угода про нерозголошення?</td><td>конфіденційність / NDA</td></tr>
+      <tr><td><code>engineering</code></td><td>Як відбувається онбординг інженера?</td><td>процес онбордингу</td></tr>
+    </table>
+    <div class="keypoint"><b>Namespace-ізоляція:</b> постав HR-запит із відділом <code>legal</code> — система не знайде HR-документи. Це демонструє мультитенантність.</div>
+  </section>
+
+  <section id="metrics">
+    <h2><span class="num">06.</span> Виміряні результати</h2>
+    <p class="lead">Реальні метрики на golden-наборі (12 еталонних Q&A), прогони логуються в MLflow.</p>
+    <table>
+      <tr><th>Метрика</th><th>Значення</th><th>Що означає</th></tr>
+      <tr><td>fact_coverage</td><td class="yes">1.00</td><td>усі очікувані факти присутні у відповіді</td></tr>
+      <tr><td>retrieval_recall</td><td class="yes">1.00</td><td>потрібний документ завжди знайдено</td></tr>
+      <tr><td>LLM-as-a-Judge</td><td>6.4 / 10</td><td>локальний суддя (llama3.1, строгий)</td></tr>
+      <tr><td>deterministic pass</td><td>0.92</td><td>PII / латентність / мова / формат</td></tr>
+      <tr><td>середня латентність</td><td>≈ 3 c</td><td>warm, на RTX 3090</td></tr>
+      <tr><td>автотести</td><td class="yes">112 / 112</td><td>TDD, без зовнішніх сервісів</td></tr>
+    </table>
+    <div class="keypoint">Демо-корпус: 9 чанків, 18 PII знеособлено, 1 дублікат відсіяно. Усі прогони оцінки доступні в MLflow (<code>http://localhost:5000</code>).</div>
+  </section>
+
+  <section id="upload">
+    <h2><span class="num">07.</span> Як завантажити власні документи</h2>
+    <p class="lead">Підтримуються <code>.pdf</code>, <code>.docx</code>, <code>.txt</code>. Документи розкладаються по теках за відділами.</p>
+    <h3>Спосіб 1 — скрипт (рекомендовано)</h3>
+    <p class="pad">Поклади файли в окрему теку і запусти індексацію (вкаже відділ і стратегію chunking):</p>
+    <pre><span class="k"># PowerShell, з теки impl\</span>
+.\.venv\Scripts\python.exe scripts\ingest_sample_docs.py <span class="k">C:\шлях\до\моїх_документів</span> --department hr --strategy recursive</pre>
+    <p class="pad">У кінці виведе зведення: скільки файлів, чанків, знайдено PII, пропущено дублікатів. Нові чанки одразу доступні для пошуку (перезапусти запит у UI).</p>
+    <h3>Спосіб 2 — через API</h3>
+    <pre><span class="k"># POST на запущений API; file_path — шлях, доступний серверу</span>
+curl -X POST http://localhost:8000/api/v1/ingest ^
+  -H "Content-Type: application/json" ^
+  -d "{\"file_path\":\"docs/my.pdf\",\"department\":\"hr\",\"strategy\":\"recursive\"}"</pre>
+    <ul class="checklist">
+      <li><b>--department</b> — будь-який тег відділу (hr / legal / engineering / general), використовується для namespace-ізоляції.</li>
+      <li><b>--strategy</b> — <code>fixed</code> / <code>recursive</code> / <code>semantic</code> (за замовч. recursive).</li>
+      <li><b>PII</b> знеособлюється автоматично; точні дублікати — пропускаються.</li>
+    </ul>
+    <div class="keypoint">Покращення на майбутнє: додати <b>файловий аплоадер прямо в Streamlit UI</b> (drag-and-drop) — зараз приймання через скрипт/API.</div>
+  </section>
+
+  <section id="quality">
+    <h2><span class="num">08.</span> Інженерія та якість</h2>
+    <div class="grid3">
+      <div class="card"><h4>112 тестів</h4><p>Усі зелені. Зовнішні сервіси не потрібні: Qdrant <code>:memory:</code>, LLM/embeddings — інʼєктовані фейки.</p></div>
+      <div class="card"><h4>TDD</h4><p>Кожен модуль: тест (RED) → реалізація (GREEN) → рефакторинг. Часті коміти.</p></div>
+      <div class="card"><h4>Методологія</h4><p>spec → plan → TDD (superpowers). Дизайн-документи й плани — у <code>docs/superpowers/</code>.</p></div>
+    </div>
+    <ul class="checklist">
+      <li><b>Чисті інтерфейси:</b> шви через <code>Protocol</code> — компоненти замінні (напр. <code>QdrantIndexSink</code> замінив заглушку без змін пайплайну).</li>
+      <li><b>Ленива ініціалізація</b> важких залежностей (torch, sentence-transformers) — модулі імпортуються без них у тестах.</li>
+      <li><b>Обробка помилок:</b> пошкоджений файл → лог + пропуск, не падіння всього прогону.</li>
+    </ul>
+  </section>
+
+  <section id="stack">
+    <h2><span class="num">09.</span> Технологічний стек і запуск</h2>
+    <div class="grid2">
+      <div class="card"><h4>Стек</h4><p>Python 3.13 · Qdrant · Gemini embeddings · sentence-transformers (BGE) · Ollama (llama3.1:8b) · FastAPI · Streamlit · MLflow · Docker.</p></div>
+      <div class="card"><h4>Залізо</h4><p>Домашній ПК, <b>RTX 3090 24GB</b> — локальна LLM працює на GPU.</p></div>
+    </div>
+    <h3>Запуск з нуля</h3>
+    <pre><span class="k"># 1. Інфраструктура</span>
+docker compose up -d qdrant mlflow
+<span class="k"># 2. Локальна LLM</span>
+ollama pull llama3.1:8b
+<span class="k"># 3. Індексація демо-документів</span>
+.\.venv\Scripts\python.exe scripts\ingest_sample_docs.py docs\samples_hr --department hr
+<span class="k"># 4. API + UI</span>
+.\.venv\Scripts\python.exe -m uvicorn src.api.main:app --port 8000
+.\.venv\Scripts\python.exe -m streamlit run ui\app.py --server.port 8501</pre>
+  </section>
+
+  <footer>Enterprise RAG · проєктна робота AI Engineering · згенеровано для захисту</footer>
+</div>
+</body>
+</html>
